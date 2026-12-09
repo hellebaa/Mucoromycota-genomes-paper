@@ -43,6 +43,10 @@ not used (reason given).
 | 28 | Mucorales chromosome-level genome assembly synteny ... Rhizopus Mucor lusitanicus | R. stolonifer 2025; Lichtheimia 2014 |
 | 29 | Mortierella chromosome-level genome synteny Mortierellomycotina centromere CENP-A | nothing Mortierella-specific; Malassezia 2020 |
 | 30 | van Hooff Tromer Snel Kops 2017 EMBO Reports kinetochore network CENP-A CENP-C | van Hooff 2017 |
+| 31 | (2026-11-26, D18) Nadeau Taylor 1984 lengths of chromosomal segments conserved since divergence of man and mouse PNAS | Nadeau & Taylor 1984 |
+| 32 | (2026-11-26, D18) Wang Warnow 2001 estimating true evolutionary distances between genomes IEBP breakpoint | Wang & Warnow 2001 (via secondary sources) |
+| 33 | (2026-11-26, D18) Biller Gueguen Knibbe Tannier 2016 Breaking good fragility of genomic regions rearrangement distance estimation | Biller 2016; Alexeev & Alekseyev 2017 |
+| 34 | (2026-11-26, D18) Lin Moret 2008 estimating true evolutionary distances under the DCJ model | Lin & Moret 2008 |
 
 No published study was found that relates kinetochore/CENP gene loss in fungi
 to the rate of within-chromosome gene-order scrambling. Searches 8, 19, 28 and
@@ -181,6 +185,49 @@ comparative synteny study across Mucoromycota orders.
   speculate holocentric or very short centromeres. **Use:** *context*
   (closest fungal precedent for "more rearrangement than expected for
   sequence divergence" linked to centromere type; descriptive only).
+
+### Counting rearrangement events from breakpoints (D18)
+
+- **Nadeau JH, Taylor BA (1984).** Lengths of chromosomal segments conserved
+  since divergence of man and mouse. *PNAS* 81:814-818.
+  doi:10.1073/pnas.81.3.814. Random breakage model: rearrangement breakpoints
+  fall at random positions, so conserved segment lengths are exponential.
+  **Use:** *adopted* (assumption behind the event-count correction
+  `rearrangements_per_100()`).
+
+- **Wang L-S, Warnow T (2001).** Estimating true evolutionary distances
+  between genomes. *Proc. 33rd ACM Symposium on Theory of Computing*.
+  Original not retrieved; described in Wang & Warnow's chapter
+  (cs.utexas.edu/~tandy/lswang-ihp.pdf) and Lin & Moret 2008. IEBP: invert
+  the expected number of conserved adjacencies after k random inversions to
+  estimate k from a count of shared adjacencies. **Use:** *adopted* (same
+  logic, in its large-genome limit: a fraction exp(-2k/n) of adjacencies
+  survives k events).
+
+- **Lin Y, Moret BME (2008).** Estimating true evolutionary distances under
+  the DCJ model. *Bioinformatics* 24:i114-i122.
+  doi:10.1093/bioinformatics/btn148.
+  [PMC2718626](https://pmc.ncbi.nlm.nih.gov/articles/PMC2718626/).
+  True-distance estimator for double-cut-and-join events (inversions,
+  translocations, fusions/fissions). **Use:** *considered* (a DCJ estimate
+  would need gene orders as signed permutations of all chromosomes; the
+  intra-chromosomal adjacency count used here is simpler and sufficient for
+  comparing clades).
+
+- **Biller P, Gueguen L, Knibbe C, Tannier E (2016).** Breaking good:
+  accounting for fragility of genomic regions in rearrangement distance
+  estimation. *Genome Biology and Evolution* 8:1427-1439.
+  doi:10.1093/gbe/evw083.
+  [PMC4898800](https://pmc.ncbi.nlm.nih.gov/articles/PMC4898800/).
+  If breaks reuse a limited number of fragile regions, estimators that
+  assume uniform breakage are biased; the number of fragile regions in
+  amniotes appears small. **Use:** *context* (caveat: breakpoint reuse
+  makes the event counts here underestimates at large divergence).
+
+- **Alexeev N, Alekseyev MA (2017).** Estimation of the true evolutionary
+  distance under the fragile breakage model. *BMC Genomics* 18(Suppl 4):356.
+  [PMC5461553](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461553/).
+  **Use:** *context* (same caveat as Biller 2016).
 
 ### Centromeres and kinetochores
 

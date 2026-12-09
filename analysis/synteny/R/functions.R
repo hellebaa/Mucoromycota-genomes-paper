@@ -188,6 +188,11 @@ swap_anchors <- function(an) {
 # Collinear block: maximal run of anchors that follow each other in both
 # genomes with consistent orientation ("collinear alignments" of Plessy et al.
 # 2024 / GenomicBreaks::flagColinearAlignments, applied to genes).
+# Signed conserved adjacency (sadj): the two anchors are also adjacent in the
+# query, in the same relative order and orientation (an adjacency inside a
+# collinear block); 1 - sadj is the fraction of adjacencies that are
+# breakpoints. Unlike goc1 it also breaks at a single-gene inversion. See
+# rearrangements_per_100() for the event-count interpretation (D18).
 directional_indices <- function(an, v = 4L, min_pair_n = 5L) {
   o <- order(an$seq_a, an$rank_a)
   sa <- an$seq_a[o]; sb <- an$seq_b[o]; rel <- an$rel[o]
@@ -200,8 +205,10 @@ directional_indices <- function(an, v = 4L, min_pair_n = 5L) {
   intra <- same_b[follows]
   near <- (same_b & abs(step) <= v)[follows]
   adj1 <- (same_b & abs(step) == 1L)[follows]
+  collinear <- same_b & step == rel[-1] & rel[-n] == rel[-1]
+  signed <- collinear[follows]
 
-  linked <- c(FALSE, follows & same_b & step == rel[-1] & rel[-n] == rel[-1])
+  linked <- c(FALSE, follows & collinear)
   block_size <- tabulate(cumsum(!linked))
 
   pair_n <- table(sa, sb)
@@ -220,6 +227,8 @@ directional_indices <- function(an, v = 4L, min_pair_n = 5L) {
     inter_break   = mean(!intra),                  # neighbour moved to another chromosome
     goc_intra     = mean(near[intra]),             # GOC among intra-chromosomal adjacencies
     goc1_intra    = mean(adj1[intra]),
+    sadj          = mean(signed),                  # signed conserved adjacency
+    sadj_intra    = mean(signed[intra]),
     synteny_index = sum(best_n) / n,               # GenomicBreaks::synteny_index
     corr_index    = weighted.mean(bp[2, ], bp[1, ]),  # GenomicBreaks::correlation_index (|r|)
     tau_index     = weighted.mean(bp[3, ], bp[1, ]),  # |Kendall tau|, rank-based variant
@@ -241,8 +250,21 @@ shuffle_within_query <- function(an) {
   an
 }
 
-order_indices <- c("goc", "goc1", "goc_intra", "goc1_intra", "corr_index", "tau_index",
-                   "strand_index", "block_mean", "frac_block3")
+order_indices <- c("goc", "goc1", "goc_intra", "goc1_intra", "sadj", "sadj_intra",
+                   "corr_index", "tau_index", "strand_index", "block_mean", "frac_block3")
+
+# Rearrangements per 100 anchors from the signed conserved adjacency (D18).
+# Each inversion, reciprocal translocation or fusion/fission breaks two
+# adjacencies whatever its size (a transposition breaks three). If breaks fall
+# at random positions, a fraction exp(-2 k / n) of adjacencies survives k
+# events on n anchors (Nadeau & Taylor 1984; the breakpoint-distance correction
+# of Wang & Warnow 2001), so k / n = -log(sadj) / 2. `value` is the normalised
+# index and `c` the noise ceiling from near-identical pairs; values below
+# `floor` (relative to c) are saturated and returned as NA.
+rearrangements_per_100 <- function(value, c = 1, floor = 0.01) {
+  rel <- value / c
+  if_else(rel >= floor, -50 * log(pmin(rel, 1)), NA_real_)
+}
 
 # Symmetric indices for a pair: mean of the two directions. Random-order
 # expectations from n_perm shuffles, and normalised values

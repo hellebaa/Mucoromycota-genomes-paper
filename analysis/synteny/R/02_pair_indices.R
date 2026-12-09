@@ -2,7 +2,8 @@
 #
 # Output
 #   results/tables/pair_indices.tsv
-#   results/cache/pair_indices/<a>__<b>.rds  (per-pair cache; delete to recompute)
+#   results/cache/pair_indices/<a>__<b>.rds  (per-pair cache; delete to recompute.
+#                                             Entries missing an index are recomputed.)
 
 source("analysis/synteny/R/functions.R")
 cfg <- syn_config()
@@ -17,7 +18,10 @@ genome_data <- set_names(genomes$genome) %>% map(load_genome, cfg = cfg)
 run_pair <- function(k) {
   p <- pairs[k, ]
   f <- file.path(cache_dir, paste0(p$a, "__", p$b, ".rds"))
-  if (file.exists(f)) return(readRDS(f))
+  if (file.exists(f)) {
+    res <- readRDS(f)
+    if (all(paste0(order_indices, "_norm") %in% names(res))) return(res)
+  }
   set.seed(cfg$seed + k)
   an <- build_anchors(genome_data[[p$a]], genome_data[[p$b]], p$of_a, p$of_b, cfg)
   res <- bind_cols(p %>% select(a, b), pair_indices(an, cfg))

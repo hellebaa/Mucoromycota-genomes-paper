@@ -31,6 +31,31 @@ check("inversion: GOC stays high (> 0.98)", ix$goc > 0.98)
 check("inversion: strict adjacency breaks only at 2 ends", isTRUE(all.equal(ix$n_adj * (1 - ix$goc1), 2)))
 check("inversion: strand index = |150 - 50| / 200 = 0", ix$strand_index == 0)
 check("inversion: three collinear blocks", ix$block_mean == n / 3)
+check("inversion: signed adjacency breaks only at 2 ends", isTRUE(all.equal(ix$n_adj * (1 - ix$sadj), 2)))
+
+# Single-gene inversion: unsigned adjacency kept, signed adjacency broken twice
+one <- make_anchors(rep("B1", n), 1:n, replace(rep(1L, n), 100, -1L))
+ix <- directional_indices(one)
+check("single-gene inversion: unsigned adjacency = 1", ix$goc1 == 1)
+check("single-gene inversion: 2 signed breakpoints", isTRUE(all.equal(ix$n_adj * (1 - ix$sadj), 2)))
+
+# Event count from signed adjacencies: 500 random inversions on 5000 genes
+# are recovered whatever their size. g[i] is the gene at query position i and
+# s[i] its orientation.
+n2 <- 5000
+random_inversions <- function(k, size) {
+  g <- seq_len(n2); s <- rep(1L, n2)
+  for (j in seq_len(k)) {
+    st <- sample.int(n2 - size + 1L, 1); i <- st:(st + size - 1L)
+    g[i] <- rev(g[i]); s[i] <- -rev(s[i])
+  }
+  directional_indices(make_anchors(rep("B1", n2), order(g), s[order(g)]))
+}
+k_hat <- map_dbl(c(5L, 50L, 500L), function(size) {
+  rearrangements_per_100(random_inversions(500, size)$sadj_intra) * n2 / 100
+})
+check("event count: 500 inversions of 5, 50 or 500 genes recovered within 10%",
+      all(abs(k_hat / 500 - 1) < 0.1))
 
 # Translocation: second half on another query chromosome
 tr <- make_anchors(rep(c("B1", "B2"), each = n / 2), c(1:(n / 2), 1:(n / 2)), rep(1L, n))
@@ -60,12 +85,13 @@ reference_indices <- function(an, v = 4L, min_pair_n = 5L) {
   adj <- an %>%
     arrange(seq_a, rank_a) %>%
     group_by(seq_a) %>%
-    mutate(next_seq_b = lead(seq_b), next_rank_b = lead(rank_b)) %>%
+    mutate(next_seq_b = lead(seq_b), next_rank_b = lead(rank_b), next_rel = lead(rel)) %>%
     ungroup() %>%
     filter(!is.na(next_seq_b)) %>%
     mutate(same_chr = next_seq_b == seq_b, step = next_rank_b - rank_b)
   near <- adj$same_chr & abs(adj$step) <= v
   adj1 <- adj$same_chr & abs(adj$step) == 1L
+  signed <- adj$same_chr & adj$step == adj$next_rel & adj$rel == adj$next_rel
   tab <- count(an, seq_a, seq_b)
   best <- tab %>% group_by(seq_a) %>% slice_max(n, n = 1, with_ties = FALSE) %>% ungroup()
   bp <- an %>%
@@ -83,7 +109,8 @@ reference_indices <- function(an, v = 4L, min_pair_n = 5L) {
     count(seq_a, block, name = "size")
   tibble(n_adj = length(near), goc = mean(near), goc1 = mean(adj1),
          inter_break = mean(!adj$same_chr), goc_intra = mean(near[adj$same_chr]),
-         goc1_intra = mean(adj1[adj$same_chr]), synteny_index = sum(best$n) / sum(tab$n),
+         goc1_intra = mean(adj1[adj$same_chr]), sadj = mean(signed),
+         sadj_intra = mean(signed[adj$same_chr]), synteny_index = sum(best$n) / sum(tab$n),
          corr_index = weighted.mean(bp$r, bp$n), tau_index = weighted.mean(bp$tau, bp$n),
          strand_index = weighted.mean(bp$s, bp$n), block_mean = mean(blocks$size),
          frac_block3 = sum(blocks$size[blocks$size >= 3]) / sum(blocks$size))

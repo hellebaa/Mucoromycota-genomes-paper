@@ -29,6 +29,9 @@
 #   results/tables/matched_tests.tsv
 #   results/tables/mucor_split_by_group.tsv   (sensitivity: Mucor vs other Mucorales)
 #   results/tables/mucor_split_tests.tsv
+#   results/tables/rearrangements_by_pair.tsv  (rearrangements per 100 anchors, D18)
+#   results/tables/rearrangement_rates.tsv
+#   results/tables/inversion_size_by_clade.tsv (genes inverted per rearrangement)
 #   results/cache/independent_draws.rds
 
 source("analysis/synteny/R/functions.R")
@@ -47,6 +50,7 @@ indices <- tribble(
   "corr_index_norm",   "meso",  "Correlation index",
   "goc_intra_norm",    "micro", "GOC (vicinity 4), intra-chromosomal",
   "goc1_intra_norm",   "micro", "Conserved adjacencies, intra-chromosomal",
+  "sadj_intra_norm",   "micro", "Signed conserved adjacencies, intra-chromosomal",
   "same_chr",          "macro", "Neighbours on the same chromosome"
 )
 primary_index <- "strand_index_norm"
@@ -259,6 +263,62 @@ write_tsv(bind_rows(mucor_rate_sum$meds, mucor_matched_sum$meds),
           file.path(cfg$tables, "mucor_split_by_group.tsv"))
 write_tsv(bind_rows(mucor_rate_sum$tests, mucor_matched_sum$tests),
           file.path(cfg$tables, "mucor_split_tests.tsv"))
+
+# --- Rearrangement counts (D18) -----------------------------------------------
+# The signed conserved adjacency counts rearrangement events: an inversion,
+# reciprocal translocation or fusion/fission breaks two adjacencies whatever
+# its size, so k events with breaks at random positions leave a fraction
+# exp(-2 k / n) of n adjacencies intact (rearrangements_per_100()). Counts are
+# per anchor (gene with a one-to-one orthologue; 59-85% of genes per pair).
+# Per pair, rearrangements per 100 anchors = -50 * log(I / c). Under the
+# exponential model (beta = 1) the per-pair rate is -log(I / c) / d, so
+# 5 * lambda is the number of rearrangements per 100 anchors per 0.1 units of
+# divergence.
+#
+# Genes inverted per rearrangement: the strand index falls as exp(-2 * mu),
+# with mu = k * L / n the expected number of inversions covering a gene and L
+# the mean inversion length in genes, so L = log(S / c_S) / log(I / c_I). If
+# some rearrangements are transpositions without inversion, L is the mean
+# number of inverted genes per rearrangement. Computed for the matched window
+# only (d <= d_matched), where neither index is saturated and the strand index
+# is above its block-size floor (report caveat 3), and only for pairs with at
+# least min_rearr rearrangements per 100 anchors, so that the denominator is
+# not annotation noise. Summarised over all such pairs (not independent; no
+# test): independent-pair draws pick the closest Mortierellales pairs, which
+# have too few rearrangements for an estimate (D18).
+min_rearr <- 0.5
+ceiling_of <- function(i) ceiling_tab$c[ceiling_tab$index == i]
+rearr_pairs <- within %>%
+  filter(d_sub > cfg$d_min_rate, d_sub <= cfg$d_max) %>%
+  transmute(a, b, clade, both_ebpnor, d_sub, sadj_intra_norm, strand_index_norm,
+            rearr_per_100 = rearrangements_per_100(sadj_intra_norm, ceiling_of("sadj_intra_norm"),
+                                                   floor_value),
+            strand_per_100 = rearrangements_per_100(strand_index_norm,
+                                                    ceiling_of("strand_index_norm"), floor_value),
+            genes_per_rearrangement = if_else(
+              d_sub <= d_matched & rearr_per_100 >= min_rearr,
+              strand_per_100 / rearr_per_100, NA_real_)) %>%
+  select(-strand_per_100)
+write_tsv(rearr_pairs, file.path(cfg$tables, "rearrangements_by_pair.tsv"))
+
+to_rearr <- function(df) {
+  df %>% filter(index == "sadj_intra_norm", model == "exponential") %>%
+    transmute(genome_set, divergence, clade, pairs_per_draw,
+              rearr_per_100_per_0.1 = 5 * median_rate,
+              lo = 5 * rate_lo, hi = 5 * rate_hi)
+}
+rearr_rates <- bind_rows(to_rearr(rates_by_clade),
+                         to_rearr(rename(mucor_rate_sum$meds, median_rate = median,
+                                         rate_lo = lo, rate_hi = hi)))
+write_tsv(rearr_rates, file.path(cfg$tables, "rearrangement_rates.tsv"))
+
+inversion_size <- rearr_pairs %>%
+  filter(!is.na(genes_per_rearrangement)) %>%
+  group_by(clade) %>%
+  summarise(n_pairs = n(), median_genes = median(genes_per_rearrangement),
+            q25 = quantile(genes_per_rearrangement, 0.25),
+            q75 = quantile(genes_per_rearrangement, 0.75), .groups = "drop")
+write_tsv(inversion_size, file.path(cfg$tables, "inversion_size_by_clade.tsv"))
 
 message("Primary test (", primary_index, ", d_sub, all genomes, stretched model):")
 print(rate_tests %>% filter(primary) %>% select(comparison, median_p, frac_draws_p05))

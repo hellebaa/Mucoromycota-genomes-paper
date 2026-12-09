@@ -53,6 +53,24 @@ all	goc_intra_norm	d_time	exponential	Umbelopsidales > Mortierellales	0.94010896
 all	goc_intra_norm	d_time	stretched	Mucorales > Mortierellales	0.013868838196778767	1	1000	micro	GOC (vicinity 4), intra-chromosomal	FALSE
 all	goc_intra_norm	d_time	stretched	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	GOC (vicinity 4), intra-chromosomal	FALSE
 all	goc_intra_norm	d_time	stretched	Umbelopsidales > Mortierellales	0.9401089606773934	0	1000	micro	GOC (vicinity 4), intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	exponential	Mucorales > Mortierellales	0.013868838196778767	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	exponential	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	exponential	Umbelopsidales > Mortierellales	0.9652357727734714	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	stretched	Mucorales > Mortierellales	0.027428891995054827	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	stretched	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_prot	stretched	Umbelopsidales > Mortierellales	0.9401089606773934	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	exponential	Mucorales > Mortierellales	0.008463401545968308	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	exponential	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	exponential	Umbelopsidales > Mortierellales	0.9652357727734714	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	stretched	Mucorales > Mortierellales	0.008463401545968308	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	stretched	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_sub	stretched	Umbelopsidales > Mortierellales	0.9652357727734714	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	exponential	Mucorales > Mortierellales	0.013868838196778767	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	exponential	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	exponential	Umbelopsidales > Mortierellales	0.9652357727734714	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	stretched	Mucorales > Mortierellales	0.013868838196778767	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	stretched	Mucorales > Umbelopsidales	0.005769994245129487	1	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+all	sadj_intra_norm	d_time	stretched	Umbelopsidales > Mortierellales	0.9652357727734714	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
 all	same_chr	d_prot	exponential	Mucorales > Mortierellales	0.21298755575680273	0	1000	macro	Neighbours on the same chromosome	FALSE
 all	same_chr	d_prot	exponential	Mucorales > Umbelopsidales	0.01817927658639535	1	1000	macro	Neighbours on the same chromosome	FALSE
 all	same_chr	d_prot	exponential	Umbelopsidales > Mortierellales	0.9533550219081977	0	1000	macro	Neighbours on the same chromosome	FALSE
@@ -161,6 +179,24 @@ ebpnor	goc_intra_norm	d_time	exponential	Umbelopsidales > Mortierellales	0.97359
 ebpnor	goc_intra_norm	d_time	stretched	Mucorales > Mortierellales	0.3476492833913184	0	1000	micro	GOC (vicinity 4), intra-chromosomal	FALSE
 ebpnor	goc_intra_norm	d_time	stretched	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	GOC (vicinity 4), intra-chromosomal	FALSE
 ebpnor	goc_intra_norm	d_time	stretched	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	GOC (vicinity 4), intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	exponential	Mucorales > Mortierellales	0.18038267529225063	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	exponential	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	exponential	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	stretched	Mucorales > Mortierellales	0.4480623889864227	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	stretched	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_prot	stretched	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	exponential	Mucorales > Mortierellales	0.18038267529225063	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	exponential	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	exponential	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	stretched	Mucorales > Mortierellales	0.18038267529225063	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	stretched	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_sub	stretched	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	exponential	Mucorales > Mortierellales	0.2569454456288568	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	exponential	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	exponential	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	stretched	Mucorales > Mortierellales	0.2569454456288568	0	1000	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	stretched	Mucorales > Umbelopsidales	0.025093093384487654	1	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
+ebpnor	sadj_intra_norm	d_time	stretched	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	micro	Signed conserved adjacencies, intra-chromosomal	FALSE
 ebpnor	same_chr	d_prot	exponential	Mucorales > Mortierellales	0.18038267529225063	0	1000	macro	Neighbours on the same chromosome	FALSE
 ebpnor	same_chr	d_prot	exponential	Mucorales > Umbelopsidales	0.04482402772007912	0.5039525691699605	506	macro	Neighbours on the same chromosome	FALSE
 ebpnor	same_chr	d_prot	exponential	Umbelopsidales > Mortierellales	0.9735962442919432	0	506	macro	Neighbours on the same chromosome	FALSE

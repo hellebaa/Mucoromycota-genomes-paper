@@ -391,3 +391,84 @@ sequence.
   code (moved out of `04_figures.R` unchanged, so both scripts can use it).
   `04_figures.R` now sets the seed so jittered panels are reproducible; two
   consecutive runs give byte-identical PNGs.
+
+### D18. Rearrangement counts from signed conserved adjacencies (post hoc)
+
+- Prompted by D17: the strand index counts inverted genes, not events (one
+  inversion of 49% of a chromosome gives the same value as many small ones
+  covering the same genes), and tau weights events by roughly the square of
+  their size. Neither estimates how many rearrangements happened.
+- A scratch simulation (random inversions on 1,000 genes, three size
+  distributions, 20 replicates) gave Spearman correlations with the true
+  number of inversions, sizes pooled, of -0.69 (strand), -0.34 (tau),
+  -0.99 (unsigned conserved adjacency) and 0.99 (signed breakpoints). The
+  unsigned adjacency misses single-gene inversions. Correcting the signed
+  count for repeated breaks, k = log(1 - b / (n - 1)) / log(1 - 2 / n),
+  recovered 487-508 of 500 inversions for every size distribution.
+- Added to `directional_indices()`: `sadj` and `sadj_intra`, the fraction of
+  (intra-chromosomal) adjacencies whose genes are also adjacent in the other
+  genome in the same order and orientation (the adjacencies inside collinear
+  blocks). Normalised and averaged over directions like the other indices,
+  and added to the tested indices (micro scale). New checks in
+  `test_functions.R`: an inversion and a single-gene inversion each give two
+  signed breakpoints; 500 random inversions of 5, 50 or 500 genes on 5,000
+  genes are recovered within 10%; the reference implementation includes the
+  new index.
+- Event counts: `rearrangements_per_100()` converts the index into
+  rearrangements per 100 anchors, -50 * log(I / c). It assumes that each
+  event breaks two adjacencies at random positions (random breakage,
+  Nadeau & Taylor 1984; the logic of the IEBP estimator, Wang & Warnow
+  2001). Under the exponential model, 5 x lambda is the number of
+  rearrangements per 100 anchors per 0.1 subs/site. Counts are per anchor
+  (gene with a one-to-one orthologue: 59-85% of genes per pair), not per
+  gene.
+- Genes inverted per rearrangement, log(S / c_S) / log(I / c_I) (strand
+  index S falls as exp(-2 k L / n)), for pairs with d <= 0.15 and at least
+  0.5 rearrangements per 100 anchors. Descriptive only: the independent-pair
+  draws pick the closest Mortierellales pairs, which have too few
+  rearrangements (0-0.6 per 100 anchors, at the noise level) for an estimate,
+  so a test was not possible.
+- `02_pair_indices.R` now recomputes cached pairs that lack an index. All
+  1,158 pairs were recomputed (16 min); every previously existing column of
+  `pair_indices.tsv` and every previously existing row of the statistics
+  tables is byte-identical (checked against a copy).
+- Outputs: `rearrangements_by_pair.tsv`, `rearrangement_rates.tsv`,
+  `inversion_size_by_clade.tsv`; Supplementary Figure S9
+  (`figS_rearrangements`); signed adjacency added to Supplementary Figures
+  S2, S4 and S5.
+- Results (signed conserved adjacency, CDS distance, all genomes):
+  - Independent pairs (mostly close pairs): Mucorales accumulate about 4.7x
+    more rearrangements per unit divergence than Mortierellales (3.96 vs
+    0.84 per 100 anchors per 0.1 subs/site; Umbelopsidales 0.10). Rate test
+    Mucorales > Mortierellales p = 0.008 (both models; protein distance and
+    time p = 0.014; EBP-Nor only p = 0.18). Matched window (d <= 0.15): median
+    1.65 vs 0.44 rearrangements per 100 anchors, p = 0.017.
+  - *Mucor* drives most of the excess in event counts: *Mucor* 4.36 vs
+    other Mucorales 1.94 per 100 anchors per 0.1 (Mucor > other p = 0.026;
+    other Mucorales > Mortierellales p = 0.06, matched p = 0.11). For the
+    strand index the other genera did differ from Mortierellales (D16).
+  - Close pairs: Mucorales rearrangements invert more genes. Median genes
+    inverted per rearrangement 21.5 (IQR 14-28, 26 pairs) vs 6.3 (4-10,
+    13 pairs) in Mortierellales.
+  - Deep pairs do not follow the shallow pattern. At d 0.45-0.65,
+    Mortierellales pairs have more breakpoints than Mucorales pairs (median
+    24.4 vs 18.8 per 100 anchors; about 14 vs 12 per 100 genes). The rate per unit
+    divergence within Mortierellales rises from ~1.9 per 0.1 within
+    *Linnemannia* to 3.5-6.1 between genera (medians by genus pair),
+    similar for all genomes. All
+    deep Mortierellales pairs share the basal branches of the order, so
+    this is effectively few independent contrasts. Fitted to all pairs, the
+    decay of the signed adjacency is exponential (shared beta = 1.04) with
+    lambda 0.89 (Mortierellales) vs 0.71 (Mucorales); the independent-pair
+    rates, dominated by close pairs, give the reverse order.
+  - Interpretation: at shallow divergence Mucorales have both more and
+    larger rearrangements. Over the deep Mortierellales branches the
+    number of rearrangements is as high or higher, but they are local:
+    the chromosome-scale order (tau about 0.5) is kept, whereas in
+    Mucorales it is lost. The Mucorales excess in strand and tau at depth
+    therefore reflects what the rearrangements do, not how many there are.
+  - Possible artefacts that inflate deep counts: breakpoint reuse
+    (fragile regions; Biller et al. 2016) makes counts underestimates, not
+    overestimates; orthology and annotation errors rise with divergence and
+    would add breakpoints in both clades; anchor density (59% of genes in
+    deep Mortierellales pairs vs 69% in Mucorales) was checked above.

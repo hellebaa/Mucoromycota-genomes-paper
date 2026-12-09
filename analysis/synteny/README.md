@@ -19,7 +19,9 @@ which retain both.
    1 = conserved and 0 = random order within chromosomes:
    macro (do neighbours stay on the same chromosome), meso (strand
    randomisation, correlation and Kendall's tau indices of Plessy et al.
-   2024 / GenomicBreaks), micro (gene order conservation, GOC; Rocha 2003).
+   2024 / GenomicBreaks), micro (gene order conservation, GOC; Rocha 2003;
+   signed conserved adjacency, converted to rearrangements per 100 anchors
+   under random breakage, D18).
 3. Decay of each index with sequence divergence (patristic distance on the
    CDS ML tree), `I(d) = c * exp(-(lambda * d)^beta)`, with clade-specific
    rates `lambda`.

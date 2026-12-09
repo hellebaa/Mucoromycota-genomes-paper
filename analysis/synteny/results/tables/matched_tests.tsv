@@ -8,6 +8,9 @@ matched	goc1_intra_norm	Umbelopsidales > Mortierellales	0.8764200133940464	0	100
 matched	goc_intra_norm	Mucorales > Mortierellales	0.0068947130656511315	1	1000	micro	GOC (vicinity 4), intra-chromosomal
 matched	goc_intra_norm	Mucorales > Umbelopsidales	0.025093093384487654	1	1000	micro	GOC (vicinity 4), intra-chromosomal
 matched	goc_intra_norm	Umbelopsidales > Mortierellales	0.8764200133940464	0	1000	micro	GOC (vicinity 4), intra-chromosomal
+matched	sadj_intra_norm	Mucorales > Mortierellales	0.01687611147797787	1	1000	micro	Signed conserved adjacencies, intra-chromosomal
+matched	sadj_intra_norm	Mucorales > Umbelopsidales	0.025093093384487654	1	1000	micro	Signed conserved adjacencies, intra-chromosomal
+matched	sadj_intra_norm	Umbelopsidales > Mortierellales	0.8764200133940464	0	1000	micro	Signed conserved adjacencies, intra-chromosomal
 matched	same_chr	Mucorales > Mortierellales	0.6005466651783651	0	1000	macro	Neighbours on the same chromosome
 matched	same_chr	Mucorales > Umbelopsidales	0.07548115988012599	0.476	1000	macro	Neighbours on the same chromosome
 matched	same_chr	Umbelopsidales > Mortierellales	0.8764200133940464	0	1000	macro	Neighbours on the same chromosome

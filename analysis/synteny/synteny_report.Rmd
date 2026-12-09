@@ -55,12 +55,44 @@ msv <- function(idx, grp, set = "mucor", digits = 1) {
 min_p <- function(n1, n2) pnorm(-(n1 * n2 / 2 - 0.5) / sqrt(n1 * n2 * (n1 + n2 + 1) / 12))
 idx_lab <- c(strand_index_norm = "Strand randomisation index", tau_index_norm = "Kendall's tau index",
              corr_index_norm = "Correlation index", goc_intra_norm = "GOC (vicinity 4)",
-             goc1_intra_norm = "Conserved adjacency", same_chr = "Neighbour on same chromosome")
+             goc1_intra_norm = "Conserved adjacency", sadj_intra_norm = "Signed conserved adjacency",
+             same_chr = "Neighbour on same chromosome")
 scale_of <- c(strand_index_norm = "meso", tau_index_norm = "meso", corr_index_norm = "meso",
-              goc_intra_norm = "micro", goc1_intra_norm = "micro", same_chr = "macro")
+              goc_intra_norm = "micro", goc1_intra_norm = "micro", sadj_intra_norm = "micro",
+              same_chr = "macro")
 pr <- function(a, b) pi_tab %>% filter((.data$a == !!a & .data$b == !!b) | (.data$a == !!b & .data$b == !!a))
 fig <- function(f) knitr::include_graphics(file.path(cfg$figures, f), rel_path = FALSE)
 n_within <- sum(pi_tab$within)
+# Rearrangement counts (D18): rate per 100 anchors per 0.1 subs/site
+# (independent pairs, exponential model), matched-window median, and the
+# median over all pairs with d > 0.45
+rr <- tab("rearrangement_rates.tsv") %>% filter(divergence == "d_sub")
+rbp <- tab("rearrangements_by_pair.tsv")
+isz <- tab("inversion_size_by_clade.tsv")
+c_sadj <- ceiling_tab$c[ceiling_tab$index == "sadj_intra_norm"]
+f1 <- function(x) format(round(x, 1), nsmall = 1)
+f2 <- function(x) format(round(x, 2), nsmall = 2)
+rrate <- function(cl, set = "all") rr %>% filter(genome_set == set, clade == cl) %>%
+  pull(rearr_per_100_per_0.1)
+rmatched <- function(cl) mvals %>% filter(index == "sadj_intra_norm", clade == cl) %>%
+  pull(median_value) %>% rearrangements_per_100(c_sadj)
+rdeep <- rbp %>% filter(d_sub > 0.45) %>% group_by(clade) %>%
+  summarise(n = n(), med = median(rearr_per_100, na.rm = TRUE)) %>% with(setNames(med, clade))
+isz_text <- function(cl) isz %>% filter(clade == cl) %>%
+  with(sprintf("%s (IQR %s-%s; %d pairs)", f1(median_genes), f1(q25), f1(q75), n_pairs))
+p_sadj <- function(cmp) pval(tests, "sadj_intra_norm", cmp, genome_set == "all",
+                             divergence == "d_sub", model == "exponential")
+sadj_fit <- fits %>% filter(index == "sadj_intra_norm", divergence == "d_sub") %>%
+  with(setNames(lambda, clade))
+# Mortierellales: rearrangements per 100 anchors per 0.1 subs/site, median by
+# genus pair
+genus <- function(g) word(genomes$species[match(g, genomes$genome)], 1)
+mor_gp <- rbp %>% filter(clade == "Mortierellales") %>%
+  mutate(ga = genus(a), gb = genus(b), per01 = rearr_per_100 / d_sub * 0.1) %>%
+  group_by(same = ga == gb, gp = paste(pmin(ga, gb), pmax(ga, gb))) %>%
+  summarise(n = n(), per01 = median(per01), .groups = "drop")
+lin_rate <- mor_gp$per01[mor_gp$gp == "Linnemannia Linnemannia"]
+between_rate <- range(mor_gp$per01[!mor_gp$same])
 ```
 
 # Summary
@@ -90,6 +122,16 @@ Mortierellales, which keep both proteins?
   Mortierellales (`r pval(tests, "same_chr", "Mucorales > Mortierellales", genome_set == "all", divergence == "d_sub", model == "stretched")`).
   Gene content of chromosomes is kept while order and orientation are lost:
   the mesosynteny pattern of Hane et al. (2011).
+- **More and larger rearrangements in close Mucorales pairs, but not more at
+  depth.** Counting rearrangements from broken gene adjacencies (each event
+  breaks two, whatever its size), close Mucorales pairs accumulate
+  `r f1(rrate("Mucorales") / rrate("Mortierellales"))` times more
+  rearrangements per unit divergence than Mortierellales
+  (`r p_sadj("Mucorales > Mortierellales")`), and each inverts more genes.
+  Between Mortierellales genera (d ≈ 0.5), however, there are as many
+  rearrangements as in Mucorales; they are local and keep chromosome-scale
+  order. Mucorales differ as much in the scale of their rearrangements as in
+  their number (Section [Number of rearrangements](#rearrangements)).
 - **Umbelopsidales: no.** Umbelopsidales (CENP-A lost, CENP-C kept) scramble no
   faster than Mortierellales on any index (strand index `r prim("Umbelopsidales > Mortierellales")`)
   and slower than Mucorales (`r prim("Mucorales > Umbelopsidales")`).
@@ -180,6 +222,7 @@ with each genome as reference and the two values are averaged.
 | meso | **Strand randomisation index** (primary) | per chromosome and its best-matching partner, `|n_same - n_opposite| / n`, anchor-weighted mean | GenomicBreaks, Plessy et al. 2024 |
 | meso | Kendall's tau index; correlation index | `|tau|` of anchor ranks; `|r|` of positions, on the same chromosome pairs | GenomicBreaks (correlation index) |
 | micro | GOC; conserved adjacency | adjacent anchors whose orthologues are within 4 (GOC) or 1 anchor(s) on the other chromosome | Rocha 2003; GenomicBreaks |
+| micro | Signed conserved adjacency (rearrangement count) | adjacent anchors whose orthologues are also adjacent, in the same order and orientation; rearrangements per 100 anchors = `-50 * log(I / c)` | breakpoint distance; random breakage (Nadeau & Taylor 1984); IEBP (Wang & Warnow 2001) |
 
 Within-chromosome indices are normalised to `(observed - random) / (1 - random)`
 using 20 shuffles of anchor positions within each chromosome (chromosome
@@ -404,6 +447,93 @@ msplit_tests %>%
 fig("figS_decay_mucor_split.png")
 ```
 
+## Number of rearrangements {#rearrangements}
+
+The strand index counts inverted genes, not events: one inversion of half a
+chromosome lowers it as much as many small inversions covering the same
+genes, and Kendall's tau weights each event by roughly the square of its
+size. The number of rearrangements is better estimated from breakpoints.
+Each inversion, reciprocal translocation or fusion/fission breaks two
+adjacencies whatever its size. If breaks fall at random positions, k events
+on n anchors leave a fraction exp(-2k/n) of adjacencies intact. The signed
+conserved adjacency (adjacent anchors still adjacent in the same order and
+orientation in the other genome; this also catches single-gene inversions)
+therefore gives rearrangements per 100 anchors as `-50 * log(I / c)`, and the
+exponential-model rate gives rearrangements per 100 anchors per 0.1
+subs/site. In simulations, this estimate recovered the number of inversions
+for inversion sizes of 5 to 500 genes (`R/test_functions.R`; D18). Anchors are
+genes with a one-to-one orthologue (59-85% of genes per pair). Genes inverted
+per rearrangement, `log(S / c_S) / log(I / c_I)` (strand index S falls as
+exp(-2kL/n) for inversions of mean length L), is estimated for pairs with
+d ≤ 0.15 and at least 0.5 rearrangements per 100 anchors. It is descriptive
+only: the closest Mortierellales pairs, which the independent-pair draws
+pick, have too few rearrangements for an estimate.
+
+```{r table-rearr}
+tibble(clade = clade_levels) %>%
+  mutate(rate = map_chr(clade, ~ f2(rrate(.x))),
+         matched = map_chr(clade, ~ f2(rmatched(.x))),
+         size = map_chr(clade, ~ if (.x %in% isz$clade) isz_text(.x) else "-"),
+         deep = f1(rdeep[clade])) %>%
+  transmute(Clade = clade,
+            `Rate, independent pairs (per 100 anchors per 0.1 subs/site)` = rate,
+            `Matched, d <= 0.15 (per 100 anchors)` = matched,
+            `Genes inverted per rearrangement, d <= 0.15` = size,
+            `All pairs with d > 0.45 (per 100 anchors)` = deep) %>%
+  knitr::kable(caption = "Rearrangements estimated from signed conserved adjacencies. Rate and matched values: medians over independent-pair draws (exponential model; CDS distance; all genomes). Genes inverted per rearrangement and the deep-pair values are medians over all pairs (not independent).")
+```
+
+- **Close pairs: more rearrangements in Mucorales.** The rate is
+  `r f2(rrate("Mucorales"))` rearrangements per 100 anchors per 0.1
+  subs/site in Mucorales versus `r f2(rrate("Mortierellales"))` in
+  Mortierellales (`r p_sadj("Mucorales > Mortierellales")`) and
+  `r f2(rrate("Umbelopsidales"))` in Umbelopsidales. At matched divergence the
+  medians are `r f2(rmatched("Mucorales"))` versus
+  `r f2(rmatched("Mortierellales"))` per 100 anchors
+  (`r pval(mtests, "sadj_intra_norm", "Mucorales > Mortierellales")`).
+- **Mostly *Mucor*.** *Mucor* has `r f2(rrate("Mucor", "mucor"))` and the
+  other genera `r f2(rrate(excl, "mucor"))` rearrangements per 100 anchors per
+  0.1 subs/site (`r msp("sadj_intra_norm", paste("Mucor >", excl))`). The
+  other genera are not clearly above Mortierellales in event counts
+  (`r msp("sadj_intra_norm", paste(excl, "> Mortierellales"))`), although
+  their strand index is (Section [Mucor versus the other Mucorales
+  genera](#mucor-split)).
+- **Close pairs: larger rearrangements in Mucorales.** Each rearrangement
+  inverts a median of `r isz_text("Mucorales")` genes in Mucorales versus
+  `r isz_text("Mortierellales")` in Mortierellales (Supplementary Figure
+  S9C).
+- **Deep pairs: as many rearrangements in Mortierellales.** Pairs between
+  Mortierellales genera (d > 0.45) have a median of
+  `r f1(rdeep[["Mortierellales"]])` rearrangements per 100 anchors versus
+  `r f1(rdeep[["Mucorales"]])` in Mucorales pairs at the same divergence
+  (still slightly more per gene: anchors are a smaller share of genes in
+  these pairs). Within Mortierellales the rate per unit divergence rises
+  from `r f1(lin_rate)` per 0.1 subs/site within *Linnemannia* (median of
+  `r mor_gp$n[mor_gp$gp == "Linnemannia Linnemannia"]` pairs) to
+  `r f1(between_rate[1])`-`r f1(between_rate[2])` between genera (medians by
+  genus pair). Fitted to all pairs, the decay of the
+  signed adjacency is exponential (shared shape beta =
+  `r f2(fits$beta[fits$index == "sadj_intra_norm" & fits$divergence == "d_sub"][1])`),
+  as expected for random breakage, with a higher rate in Mortierellales
+  (lambda `r f2(sadj_fit[["Mortierellales"]])`) than in Mucorales
+  (`r f2(sadj_fit[["Mucorales"]])`). All deep Mortierellales pairs share
+  the basal branches of the order, so this rests on few independent
+  contrasts.
+- **Interpretation.** Close Mucorales pairs have both more and larger
+  rearrangements than close Mortierellales pairs. Over the deep
+  Mortierellales branches the number of rearrangements is as high, but they
+  are local: chromosome-scale order is kept (tau ≈ 0.5), whereas in
+  Mucorales it is lost. The Mucorales excess in the strand and tau indices
+  at depth reflects how far rearrangements move and invert genes, not how
+  many there are. Breakpoint reuse at fragile regions (Biller et al. 2016)
+  would make all counts underestimates at large divergence; orthology and
+  annotation errors, which increase with divergence, would add breakpoints
+  in both clades.
+
+```{r fig-rearr, out.width = "100%", fig.cap = paste0("**Supplementary Figure S9.** Rearrangements estimated from signed conserved adjacencies. (A) Rearrangements per 100 anchors against CDS divergence for all within-order pairs (", cfg$d_min_rate, " < d ≤ 0.65). No curves are drawn: one rate per clade does not describe Mortierellales. (B) Pairs with ", cfg$d_min_rate, " < d ≤ 0.15; bars are medians over independent-pair draws, p is the median one-sided Wilcoxon p (Mucorales > Mortierellales). (C) Inverted genes per 100 anchors (from the strand index) against rearrangements per 100 anchors for pairs with d ≤ 0.15 and at least 0.5 rearrangements per 100 anchors (log scales; one Mortierellales pair with no inverted genes is not shown). Dotted lines: constant numbers of genes inverted per rearrangement.")}
+fig("figS_rearrangements.png")
+```
+
 # Caveats {#caveats}
 
 1. **One evolutionary contrast.** CENP-C was lost once, on the stem of
@@ -432,7 +562,11 @@ fig("figS_decay_mucor_split.png")
    among close pairs. Decay is therefore not well described by a single
    rate per clade, and the rate values should be read as summaries, not as
    estimates of a rearrangement rate. The model-free matched-divergence
-   test and the plain exponential model give the same conclusions.
+   test and the plain exponential model give the same conclusions. The
+   exception is the signed conserved adjacency, whose decay is exponential
+   and whose rate estimates rearrangements per anchor under random breakage
+   (Section [Number of rearrangements](#rearrangements)); even there, one
+   rate per clade does not describe Mortierellales.
 5. **Assemblies and annotation.** Public and EBP-Nor genomes differ in
    annotation pipeline. All genomes are highly contiguous (≥ 78% of genes on
    sequences with ≥ 100 genes). Indices are computed per homologous
@@ -449,10 +583,10 @@ fig("figS_decay_mucor_split.png")
   AT-rich, Grem-LINE-associated regions in Mucorales). Then test whether
   rearrangement breakpoints are enriched near centromeres and whether
   centromere positions are conserved within chromosome-pair boxes.
-- Count inversions directly (breakpoint graphs, e.g. GenomicBreaks) to
-  estimate inversion size distributions per clade. The data here suggest
-  small inversions in Mortierellales and larger, more frequent ones in
-  Mucorales.
+- Reconstruct individual rearrangements (breakpoint graphs or DCJ
+  scenarios) to get inversion size distributions per clade and per branch,
+  instead of the mean genes inverted per rearrangement estimated here, and to
+  place the fast deep Mortierellales branches on the tree.
 - Add Umbelopsidales genomes, or more closely related Umbelopsidales pairs,
   to raise power for the CENP-A-only contrast.
 

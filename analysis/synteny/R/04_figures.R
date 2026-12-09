@@ -11,6 +11,8 @@
 #   figS_heatmap_strand       strand index for all pairs, genomes in tree order
 #   figS_decay_mucor_split    Figure 1B with Mucorales split into Mucor and the
 #                             other genera (D16)
+#   figS_rearrangements       rearrangements per 100 genes and genes inverted
+#                             per rearrangement (D18)
 
 source("analysis/synteny/R/functions.R")
 source("analysis/synteny/R/plot_functions.R")
@@ -31,6 +33,7 @@ index_labels <- c(
   corr_index_norm   = "Correlation index",
   goc_intra_norm    = "GOC (vicinity 4)",
   goc1_intra_norm   = "Conserved adjacency",
+  sadj_intra_norm   = "Signed conserved adjacency",
   same_chr          = "Neighbour on same chromosome",
   synteny_index     = "Synteny index",
   macro_frac        = "Genes on syntenic chromosome pairs",
@@ -200,7 +203,8 @@ save_fig(wrap_plots(s_dots, ncol = 4, guides = "collect") & theme(legend.positio
          "figS_dotplots_shallow", width = 180, height = 170)
 
 all_idx <- c("strand_index_norm", "tau_index_norm", "corr_index_norm", "goc_intra_norm",
-             "goc1_intra_norm", "same_chr", "synteny_index", "macro_frac", "block_mean")
+             "goc1_intra_norm", "sadj_intra_norm", "same_chr", "synteny_index", "macro_frac",
+             "block_mean")
 s_idx <- within %>%
   select(clade, d_sub, all_of(all_idx)) %>%
   pivot_longer(all_of(all_idx), names_to = "index") %>%
@@ -208,11 +212,11 @@ s_idx <- within %>%
   ggplot(aes(d_sub, value, colour = clade, shape = clade)) +
   geom_vline(xintercept = cfg$d_max, linewidth = 0.2, linetype = 2, colour = "grey60") +
   geom_point(size = 0.8, alpha = 0.6, stroke = 0) +
-  facet_wrap(~index, scales = "free_y", ncol = 3) +
+  facet_wrap(~index, scales = "free_y", ncol = 4, labeller = label_wrap_gen(30)) +
   scale_clade +
   labs(x = div_labels[["d_sub"]], y = "Index value") +
   theme_syn() + theme(legend.position = "bottom")
-save_fig(s_idx, "figS_indices_vs_divergence", width = 180, height = 170)
+save_fig(s_idx, "figS_indices_vs_divergence", width = 180, height = 140)
 
 s_div <- map(names(div_labels), ~ decay_panel("strand_index_norm", .x,
                                              xmax = max(within[[.x]][within$d_sub <= cfg$d_max]))) %>%
@@ -245,7 +249,8 @@ forest <- rates %>%
   theme_syn() + theme(legend.position = "bottom")
 save_fig(forest, "figS_rates_forest", width = 180, height = 150)
 
-fit_idx <- c("strand_index_norm", "tau_index_norm", "corr_index_norm", "goc_intra_norm", "same_chr")
+fit_idx <- c("strand_index_norm", "tau_index_norm", "corr_index_norm", "goc_intra_norm",
+             "sadj_intra_norm", "same_chr")
 s_fits <- map(fit_idx, ~ decay_panel(.x, curve = "model")) %>%
   wrap_plots(ncol = 3, guides = "collect") & theme(legend.position = "bottom")
 save_fig(s_fits, "figS_decay_model_fits", width = 180, height = 120)
@@ -292,5 +297,74 @@ split_matched <- matched_panel(split_within, split_vals, split_pv, scale_mucor,
 save_fig(split_decay / split_matched + plot_layout(guides = "collect") &
            theme(legend.position = "bottom"),
          "figS_decay_mucor_split", width = 180, height = 130)
+
+# Rearrangement counts from signed conserved adjacencies (D18). (A) Per pair
+# against divergence, without smoothers or model curves: one rate per clade
+# does not describe Mortierellales, whose rate per unit divergence is low
+# within genera and high between them, with no pairs at 0.17 < d < 0.3. (B) Matched divergence, with medians over
+# independent-pair draws and one-sided p (Mucorales > Mortierellales).
+# (C) Inverted genes against rearrangements (both per 100 anchors) for pairs
+# with a genes-per-rearrangement estimate; dotted lines: constant genes per
+# rearrangement.
+rearr <- read_tsv(file.path(cfg$tables, "rearrangements_by_pair.tsv"), show_col_types = FALSE) %>%
+  mutate(clade = factor(clade, levels = clade_levels))
+c_sadj <- read_tsv(file.path(cfg$tables, "noise_ceiling.tsv"), show_col_types = FALSE) %>%
+  filter(index == "sadj_intra_norm") %>% pull(c)
+
+p_rearr <- ggplot(filter(rearr, !is.na(rearr_per_100)),
+                  aes(d_sub, rearr_per_100, colour = clade, shape = clade)) +
+  geom_point(size = 1, alpha = 0.7, stroke = 0) +
+  scale_clade +
+  labs(x = div_labels[["d_sub"]], y = "Rearrangements per 100 anchors") +
+  theme_syn()
+
+in_window <- filter(rearr, d_sub <= d_matched)
+rearr_med <- matched_vals %>% filter(index == "sadj_intra_norm") %>%
+  transmute(clade = factor(clade, levels = clade_levels),
+            median = rearrangements_per_100(median_value, c_sadj))
+rearr_p <- matched_tests %>%
+  filter(index == "sadj_intra_norm", comparison == "Mucorales > Mortierellales") %>%
+  pull(median_p)
+p_rearr_matched <- ggplot(in_window, aes(clade, rearr_per_100, colour = clade, shape = clade)) +
+  geom_jitter(width = 0.2, height = 0, size = 1, alpha = 0.7, stroke = 0) +
+  geom_errorbar(data = rearr_med, aes(y = median, ymin = median, ymax = median),
+                width = 0.6, linewidth = 0.7, show.legend = FALSE) +
+  annotate("text", x = 2, y = Inf, vjust = 1.2, size = 2.2, colour = "grey30",
+           label = if_else(rearr_p < 0.001, "p < 0.001", sprintf("p = %.3f", rearr_p))) +
+  scale_clade +
+  scale_x_discrete(labels = c(Mortierellales = "Mor", Umbelopsidales = "Umb", Mucorales = "Muc")) +
+  guides(colour = "none", shape = "none") +
+  labs(x = NULL, y = "Rearrangements per 100 anchors",
+       title = sprintf("%.2f < d <= %.2f", cfg$d_min_rate, d_matched)) +
+  theme_syn()
+
+size_pts <- in_window %>%
+  filter(!is.na(genes_per_rearrangement)) %>%
+  mutate(inverted_per_100 = genes_per_rearrangement * rearr_per_100)
+guides_l <- tibble(L = c(1, 5, 25)) %>%
+  crossing(x = c(0.01, 100)) %>%
+  mutate(y = L * x)
+guide_lab <- tibble(L = c(1, 5, 25), x = 0.32) %>%
+  mutate(y = L * x, label = paste0(L, if_else(L == 1, " gene", " genes")))
+p_size <- ggplot(size_pts, aes(rearr_per_100, inverted_per_100, colour = clade, shape = clade)) +
+  geom_line(data = guides_l, aes(x, y, group = L), inherit.aes = FALSE,
+            linewidth = 0.25, linetype = 3, colour = "grey55") +
+  geom_text(data = guide_lab, aes(x, y, label = label), inherit.aes = FALSE,
+            size = 2, colour = "grey45", hjust = 0, vjust = -0.5) +
+  geom_point(size = 1, alpha = 0.7, stroke = 0) +
+  scale_x_log10(breaks = c(0.3, 1, 3, 10), labels = c("0.3", "1", "3", "10")) +
+  scale_y_log10(breaks = c(0.1, 1, 10, 100), labels = c("0.1", "1", "10", "100")) +
+  coord_cartesian(xlim = c(0.3, 10), ylim = c(0.1, 200)) +
+  scale_clade +
+  guides(colour = "none", shape = "none") +
+  labs(x = "Rearrangements per 100 anchors",
+       y = "Inverted genes per 100 anchors") +
+  theme_syn()
+
+save_fig(p_rearr + p_rearr_matched + p_size +
+           plot_layout(widths = c(1.6, 0.8, 1.2), guides = "collect") +
+           plot_annotation(tag_levels = "A") &
+           theme(legend.position = "bottom"),
+         "figS_rearrangements", width = 180, height = 75)
 
 message("Figures written to ", cfg$figures)
